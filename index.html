@@ -131,6 +131,15 @@ select:focus{
 .exam-card strong{
   font-weight:700;
 }
+.old-exam-date{
+  color:#b3261e;
+  text-decoration:line-through;
+  text-decoration-thickness:2px;
+  margin-right:7px;
+}
+.new-exam-date{
+  color:#167344;
+}
 
 .note{
   background:#fff;
@@ -725,7 +734,7 @@ img {
 <span>Mobile No.: 9279060820</span>
 </a>
 </div>
-<a class="whatsapp" href="https://chat.whatsapp.com/LlQAmV3gZtt1NVVmutrwJW?s=cl&amp;p=a&amp;iam=2" rel="noopener" target="_blank" class="pdf-wa-button" target="_blank">Join our WhatsApp Group - Click Here ↗</a>
+<a class="whatsapp" href="https://chat.whatsapp.com/LlQAmV3gZtt1NVVmutrwJW?s=cl&amp;p=a&amp;iam=2" rel="noopener" target="_blank" class="pdf-wa-button" target="_blank">Join our WhatsApp Group</a>
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -742,8 +751,8 @@ const pgGroups = {
 };
 const pgSchedule = {
  "A&B":["01-12-2026","04-12-2026","07-12-2026","10-12-2026","13-12-2026","16-12-2026"],
- "C&D":["02-12-2026","05-12-2026","08-12-2026","11-12-2026","14-12-2026","17-12-2026"],
- "E&F":["03-12-2026","06-12-2026","09-12-2026","12-12-2026","15-12-2026","18-12-2026"]
+ "C&D":["02-12-2026","05-12-2026","08-12-2026","11-12-2026","14-12-2026","21-12-2026"],
+ "E&F":["03-12-2026","06-12-2026","09-12-2026","20-12-2026","15-12-2026","18-12-2026"]
 };
 const dayNames = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 function getDay(dateText){const [d,m,y]=dateText.split("-").map(Number);return dayNames[new Date(y,m-1,d).getDay()];}
@@ -758,7 +767,11 @@ function makeSubjectData(subject){
   subject,
   group,
   sitting:sittingForGroup(group),
-  exams:papers.map((paper,i)=>({title:paper,date:dates[i],day:getDay(dates[i]),sitting:sittingForGroup(group)})),
+  exams:papers.map((paper,i)=>{
+   const previousDate=(group==="E"||group==="F")&&i===3?"12-12-2026":
+                      (group==="C"||group==="D")&&i===5?"17-12-2026":"";
+   return {title:paper,date:dates[i],previousDate,day:getDay(dates[i]),sitting:sittingForGroup(group)};
+  }),
   skills:[
    {title:"Computer and IT Skill",date:"19-12-2026",day:getDay("19-12-2026"),sitting:"1st Sitting (9 A.M. to 12 Noon)"},
    {title:"Life Communication & Skill Development",date:"19-12-2026",day:getDay("19-12-2026"),sitting:"2nd Sitting (2 P.M. to 5 P.M.)"}
@@ -772,7 +785,10 @@ function fillSubjectSelect(select){
 function subjectResultHTML(data){
  if(!data)return '<div class="placeholder">Select your subject to view its examination dates and sitting.</div>';
  let html='<div class="exam-card"><h3>'+data.subject+' — Group '+data.group+'</h3><p><strong>Examination Sitting:</strong> '+data.sitting+'</p></div>';
- data.exams.forEach(e=>{html+='<div class="exam-card"><h3>'+e.title+'</h3><p><strong>Date:</strong> '+e.date+'</p><p><strong>Day:</strong> '+e.day+'</p><p><strong>Sitting:</strong> '+e.sitting+'</p></div>';});
+ data.exams.forEach(e=>{
+  const dateDisplay=e.previousDate?'<del class="old-exam-date">'+e.previousDate+'</del> <strong class="new-exam-date">'+e.date+'</strong>':'<strong>'+e.date+'</strong>';
+  html+='<div class="exam-card"><h3>'+e.title+'</h3><p><strong>Date:</strong> '+dateDisplay+'</p><p><strong>Day:</strong> '+e.day+'</p><p><strong>Sitting:</strong> '+e.sitting+'</p></div>';
+ });
  data.skills.forEach(e=>{html+='<div class="skill-card"><strong>'+e.title+'</strong><br/>Date: '+e.date+' ('+getDay(e.date)+')<br/>All Groups<br/>'+e.sitting+'</div>';});
  html+='<div class="exam-card"><h3>Practical / Viva Examination</h3><p><strong>Date:</strong> 25-11-2026 to 30-11-2026</p><p><strong>Centre:</strong> University Department of concerned subject.</p></div>';
  html+='<div class="placeholder" style="margin-top:12px">No Examination will be arranged in case of walkout / stay out / use of unfairness on mass scale.</div>';
@@ -892,7 +908,15 @@ function pgBuildExportCard(data){
 function pgExportExam(item){
  const el=document.createElement("div");el.className="export-exam";
  const h=document.createElement("h3");h.textContent=item.title;el.appendChild(h);
- [["Date",item.date],["Day",item.day || getDay(item.date)],["Sitting",item.sitting]].forEach(([label,value])=>{const p=document.createElement("p");const b=document.createElement("strong");b.textContent=label+": ";p.appendChild(b);p.appendChild(document.createTextNode(String(value || "")));el.appendChild(p);});
+ const dateP=document.createElement("p");
+ const dateLabel=document.createElement("strong");dateLabel.textContent="Date: ";dateP.appendChild(dateLabel);
+ if(item.previousDate){
+  const oldDate=document.createElement("del");oldDate.textContent=item.previousDate;oldDate.style.color="#b3261e";dateP.appendChild(oldDate);
+  dateP.appendChild(document.createTextNode("  "));
+  const newDate=document.createElement("strong");newDate.textContent=item.date;newDate.style.color="#167344";dateP.appendChild(newDate);
+ }else{dateP.appendChild(document.createTextNode(String(item.date || "")));}
+ el.appendChild(dateP);
+ [["Day",item.day || getDay(item.date)],["Sitting",item.sitting]].forEach(([label,value])=>{const p=document.createElement("p");const b=document.createElement("strong");b.textContent=label+": ";p.appendChild(b);p.appendChild(document.createTextNode(String(value || "")));el.appendChild(p);});
  return el;
 }
 async function pgCreateExportCanvas(data){
@@ -970,7 +994,20 @@ async function pgDownload(kind,button){
     doc.setTextColor(35,35,35);
     doc.setFont("helvetica","normal");
     doc.setFontSize(9);
-    doc.text("Date: "+String(item.date),margin+6,y+14);
+    doc.text("Date: ",margin+6,y+14);
+    if(item.previousDate){
+     const dateX=margin+18;
+     doc.setTextColor(170,45,45);
+     doc.text(String(item.previousDate),dateX,y+14);
+     const oldWidth=doc.getTextWidth(String(item.previousDate));
+     doc.setDrawColor(170,45,45);
+     doc.setLineWidth(.45);
+     doc.line(dateX,y+11.2,dateX+oldWidth,y+11.2);
+     doc.setTextColor(35,35,35);
+     doc.text("  "+String(item.date),dateX+oldWidth+2,y+14);
+    }else{
+     doc.text(String(item.date),margin+18,y+14);
+    }
     doc.text("Day: "+String(item.day || getDay(item.date)),margin+6,y+20);
     doc.text("Sitting: "+String(item.sitting),margin+78,y+14);
     y+=h+5;
